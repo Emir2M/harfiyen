@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Harfiyen - Skor Tablosu</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+
+    <!-- ÜST MENÜ -->
+    <nav class="navbar navbar-expand-md navbar-dark ust-menu">
+        <div class="container">
+            <a class="navbar-brand logo" href="index.html">Harfiyen</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuLinkleri">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="menuLinkleri">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="index.html">Ana Sayfa</a></li>
+                    <li class="nav-item"><a class="nav-link" href="oyun.html">Oyun</a></li>
+                    <li class="nav-item"><a class="nav-link active" href="skorlar.html">Skor Tablosu</a></li>
+                    <li class="nav-item"><a class="nav-link" id="menuGiris" href="giris.html">Giriş Yap</a></li>
+                    <li class="nav-item"><a class="nav-link" id="menuKayit" href="kayit.html">Kayıt Ol</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container py-4">
+        <h1 class="h3 text-center mb-4">Skor Tablosu</h1>
+
+        <div class="row">
+            <!-- EN İYİ 10 OYUNCU (her oyuncu bir kez) -->
+            <section class="col-md-7 col-12 mb-4">
+                <h2 class="h5">En iyi 10 oyuncu</h2>
+                <p class="text-muted">Her oyuncunun en yüksek puanlı oyunu gösterilir.</p>
+                <table class="table table-striped table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Sıra</th>
+                            <th>Oyuncu</th>
+                            <th>Puan</th>
+                            <th>Doğru</th>
+                            <th>Yanlış</th>
+                            <th>Tarih</th>
+                        </tr>
+                    </thead>
+                    <!-- Satırlar JavaScript ile doldurulur -->
+                    <tbody id="enIyiler">
+                        <tr><td colspan="6" class="text-center">Yükleniyor...</td></tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <!-- GİRİŞ YAPAN KULLANICININ SKORLARI -->
+            <section class="col-md-5 col-12 mb-4">
+                <h2 class="h5">Benim son skorlarım</h2>
+                <table class="table table-striped table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Puan</th>
+                            <th>Doğru</th>
+                            <th>Yanlış</th>
+                            <th>Tarih</th>
+                        </tr>
+                    </thead>
+                    <tbody id="benimSkorlarim">
+                        <tr><td colspan="4" class="text-center">Yükleniyor...</td></tr>
+                    </tbody>
+                </table>
+            </section>
+        </div>
+    </main>
+
+    <!-- ALT BİLGİ -->
+    <footer class="alt-bilgi text-center text-white py-3">
+        <p class="mb-0">Harfiyen &copy; 2026 - SWE 307 Web Tasarımı ve Programlama Final Projesi</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/ortak.js"></script>
+    <script src="js/skorlar.js"></script>
+</body>
+</html>

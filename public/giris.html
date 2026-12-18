@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Harfiyen - Giriş Yap</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+
+    <!-- ÜST MENÜ -->
+    <nav class="navbar navbar-expand-md navbar-dark ust-menu">
+        <div class="container">
+            <a class="navbar-brand logo" href="index.html">Harfiyen</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menuLinkleri">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+            <div class="collapse navbar-collapse" id="menuLinkleri">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item"><a class="nav-link" href="index.html">Ana Sayfa</a></li>
+                    <li class="nav-item"><a class="nav-link" href="oyun.html">Oyun</a></li>
+                    <li class="nav-item"><a class="nav-link" href="skorlar.html">Skor Tablosu</a></li>
+                    <li class="nav-item"><a class="nav-link active" id="menuGiris" href="giris.html">Giriş Yap</a></li>
+                    <li class="nav-item"><a class="nav-link" id="menuKayit" href="kayit.html">Kayıt Ol</a></li>
+                </ul>
+            </div>
+        </div>
+    </nav>
+
+    <main class="container py-5">
+        <div class="row justify-content-center">
+            <div class="col-md-6 col-12">
+                <div class="card">
+                    <div class="card-body">
+                        <h1 class="h3 text-center mb-4">Giriş Yap</h1>
+
+                        <!-- GİRİŞ FORMU -->
+                        <form id="girisFormu">
+                            <div class="mb-3">
+                                <label for="kullaniciAdi" class="form-label">Kullanıcı adı</label>
+                                <input type="text" id="kullaniciAdi" name="kullaniciAdi" class="form-control">
+                            </div>
+                            <div class="mb-3">
+                                <label for="sifre" class="form-label">Şifre</label>
+                                <input type="password" id="sifre" name="sifre" class="form-control">
+                            </div>
+                            <button type="button" id="girisButonu" class="btn btn-primary w-100">Giriş Yap</button>
+                        </form>
+
+                        <!-- Hata ve başarı mesajı buraya yazılır -->
+                        <p id="girisMesaji" class="text-center mt-3 mb-0"></p>
+
+                        <p class="text-center mt-3 mb-0">Hesabın yok mu? <a href="kayit.html">Kayıt ol</a></p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ALT BİLGİ -->
+    <footer class="alt-bilgi text-center text-white py-3">
+        <p class="mb-0">Harfiyen &copy; 2026 - SWE 307 Web Tasarımı ve Programlama Final Projesi</p>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/ortak.js"></script>
+    <script src="js/giris.js"></script>
+</body>
+</html>

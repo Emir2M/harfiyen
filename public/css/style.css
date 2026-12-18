@@ -1,0 +1,116 @@
+/* Harfiyen - tüm sayfaların ortak stil dosyası */
+
+/* Sayfa en az ekran boyunda olsun, footer hep altta kalsın */
+body {
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    background-color: #f4f1ea;
+}
+
+main {
+    flex-grow: 1;
+}
+
+/* ÜST MENÜ ve ALT BİLGİ */
+.ust-menu,
+.alt-bilgi {
+    background-color: #1f2a44;
+}
+
+.logo {
+    font-weight: bold;
+    letter-spacing: 2px;
+    color: #ffc107;
+}
+
+.logo:hover {
+    color: #ffffff;
+}
+
+/* KARŞILAMA BÖLÜMÜ */
+.karsilama {
+    background-color: #2f4170;
+}
+
+/* Yuvarlak harf kutusu (oyun sayfasında da kullanılacak) */
+.harf-kutusu {
+    display: inline-block;
+    width: 70px;
+    height: 70px;
+    line-height: 70px;
+    border-radius: 50%;
+    background-color: #ffc107;
+    color: #1f2a44;
+    font-size: 32px;
+    font-weight: bold;
+}
+
+.ornek-kart {
+    border: 2px solid #2f4170;
+}
+
+/* Nasıl oynanır adım numaraları */
+.adim-no {
+    display: inline-block;
+    width: 40px;
+    height: 40px;
+    line-height: 40px;
+    border-radius: 50%;
+    background-color: #2f4170;
+    color: #ffffff;
+    font-weight: bold;
+}
+
+/* Doğru / yanlış mesaj renkleri (JavaScript bu class'ları ekler) */
+.dogru {
+    color: #198754;
+    font-weight: bold;
+}
+
+.yanlis {
+    color: #dc3545;
+    font-weight: bold;
+}
+
+/* Gizlenen bölümler (JavaScript bu class'ı ekleyip kaldırır) */
+.gizli {
+    display: none;
+}
+
+/* OYUN SAYFASI: üstteki küçük harf kutuları */
+.harf-kucuk {
+    display: inline-block;
+    width: 36px;
+    height: 36px;
+    line-height: 36px;
+    margin: 3px;
+    border-radius: 50%;
+    text-align: center;
+    font-weight: bold;
+    background-color: #d6d9e0;
+    color: #1f2a44;
+}
+
+/* Sıradaki harf: lacivert, çevresinde halka */
+.harf-kucuk.aktif {
+    background-color: #2f4170;
+    color: #ffffff;
+    outline: 3px solid #1f2a44;
+}
+
+.harf-dogru {
+    background-color: #198754;
+    color: #ffffff;
+}
+
+.harf-yanlis {
+    background-color: #dc3545;
+    color: #ffffff;
+}
+
+/* Pas geçilen harf: sarı */
+.harf-pas {
+    background-color: #ffc107;
+    color: #1f2a44;
+}
