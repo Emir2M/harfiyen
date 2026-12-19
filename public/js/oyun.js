@@ -145,7 +145,9 @@ function pasGec() {
 
 // ---------- OYUNU BİTİR ----------
 function oyunuBitir() {
+    if (sayac === null) return;
     clearInterval(sayac); // süreyi durdur
+    sayac = null;
 
     const puan = dogruSayisi * 10;
     const bosSayisi = sorular.length - dogruSayisi - yanlisSayisi;
@@ -230,6 +232,15 @@ document.getElementById("baslaButonu").addEventListener("click", oyunuBaslat);
 document.getElementById("tekrarButonu").addEventListener("click", oyunuBaslat);
 document.getElementById("cevaplaButonu").addEventListener("click", cevapla);
 document.getElementById("pasButonu").addEventListener("click", pasGec);
+document.getElementById("bitirButonu").addEventListener("click", function () {
+    const mesaj = "Oyunu bitirmek istiyor musun? Göndermediğin " + sira.length +
+        " cevap boş sayılacak. Pas geçtiğin sorular da bu sayıya dahil.";
+    if (window.confirm(mesaj)) {
+        oyunuBitir();
+    } else {
+        cevapKutusu.focus();
+    }
+});
 
 // Cevap kutusunda Enter'a basılınca da cevapla
 cevapKutusu.addEventListener("keydown", function (olay) {
