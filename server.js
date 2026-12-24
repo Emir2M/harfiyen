@@ -18,9 +18,58 @@ app.use(express.static(path.join(__dirname, "public")));
 const ALFABE = ["A", "B", "C", "Ç", "D", "E", "F", "G", "H", "I", "İ", "J", "K", "L",
     "M", "N", "O", "Ö", "P", "R", "S", "Ş", "T", "U", "Ü", "V", "Y", "Z"];
 
-// Şifreyi veritabanına açık halde yazmamak için özetini (hash) alır
-function sifreOzeti(sifre) {
-    return crypto.createHash("sha256").update(sifre).digest("hex");
+const oturumlar = new Map();
+const sure = 24 * 60 * 60 * 1000;
+const scrypt = require("util").promisify(crypto.scrypt);
+
+async function sifreOzeti(sifre, tuz = crypto.randomBytes(16).toString("hex")) {
+    const ozet = await scrypt(sifre, tuz, 64);
+    return tuz + ":" + ozet.toString("hex");
+}
+
+async function sifreDogru(sifre, kayit) {
+    // Eski hesaplar ilk şifre değişikliğine kadar giriş yapabilir.
+    const ozet = kayit.includes(":")
+        ? await sifreOzeti(sifre, kayit.split(":")[0])
+        : crypto.createHash("sha256").update(sifre).digest("hex");
+    return ozet.length === kayit.length && crypto.timingSafeEqual(Buffer.from(ozet), Buffer.from(kayit));
+}
+
+function oturumAc(cevap, hesap) {
+    const anahtar = crypto.randomBytes(32).toString("hex");
+    oturumlar.set(anahtar, { id: hesap.id, bitis: Date.now() + sure });
+    cevap.cookie("oturum", anahtar, {
+        httpOnly: true, sameSite: "lax", secure: !!process.env.RENDER, maxAge: sure
+    });
+}
+
+setInterval(function () {
+    for (const [anahtar, oturum] of oturumlar) {
+        if (oturum.bitis <= Date.now()) oturumlar.delete(anahtar);
+    }
+}, 600000).unref();
+
+app.use("/api", function (istek, cevap, devam) {
+    cevap.set("Cache-Control", "no-store");
+    const eslesme = (istek.headers.cookie || "").match(/(?:^|; *)oturum=([a-f0-9]{64})(?:;|$)/);
+    istek.anahtar = eslesme && eslesme[1];
+    const oturum = oturumlar.get(istek.anahtar);
+    if (oturum && oturum.bitis > Date.now()) istek.kullaniciId = oturum.id;
+    if (istek.method === "POST" && !istek.is("application/json")) {
+        return cevap.status(415).json({ mesaj: "JSON bekleniyor." });
+    }
+    devam();
+});
+
+function girisGerekli(istek, cevap, devam) {
+    if (!istek.kullaniciId) {
+        return cevap.status(401).json({ mesaj: "Lütfen tekrar giriş yap." });
+    }
+    devam();
+}
+
+function hataGoster(cevap) {
+    cevap.status(500).json({ mesaj: "İşlem tamamlanamadı." });
 }
 
 // ---------- KAYIT OL ----------
@@ -45,7 +94,7 @@ app.post("/api/kayit", function (istek, cevap) {
     }
 
     // Bu kullanıcı adı daha önce alınmış mı?
-    db.get("SELECT id FROM kullanicilar WHERE kullanici_adi = ?", [kullaniciAdi], function (hata, satir) {
+    db.get("SELECT id FROM kullanicilar WHERE kullanici_adi = ?", [kullaniciAdi], async function (hata, satir) {
         if (hata) {
             return cevap.status(500).json({ mesaj: "Veritabanı hatası." });
         }
@@ -53,8 +102,10 @@ app.post("/api/kayit", function (istek, cevap) {
             return cevap.status(400).json({ mesaj: "Bu kullanıcı adı zaten alınmış." });
         }
 
+        const ozet = await sifreOzeti(sifre).catch(() => null);
+        if (!ozet) return hataGoster(cevap);
         db.run("INSERT INTO kullanicilar (kullanici_adi, eposta, sifre) VALUES (?, ?, ?)",
-            [kullaniciAdi, eposta, sifreOzeti(sifre)],
+            [kullaniciAdi, eposta, ozet],
             function (hata) {
                 if (hata) {
                     return cevap.status(500).json({ mesaj: "Kayıt yapılamadı." });
@@ -73,17 +124,72 @@ app.post("/api/giris", function (istek, cevap) {
         return cevap.status(400).json({ mesaj: "Kullanıcı adı ve şifre boş bırakılamaz." });
     }
 
-    db.get("SELECT kullanici_adi FROM kullanicilar WHERE kullanici_adi = ? AND sifre = ?",
-        [kullaniciAdi, sifreOzeti(sifre)],
-        function (hata, satir) {
-            if (hata) {
-                return cevap.status(500).json({ mesaj: "Veritabanı hatası." });
-            }
-            if (!satir) {
+    db.get("SELECT id, kullanici_adi, sifre FROM kullanicilar WHERE kullanici_adi = ?",
+        [kullaniciAdi], async function (hata, hesap) {
+            if (hata) return hataGoster(cevap);
+            if (!hesap || !await sifreDogru(sifre, hesap.sifre).catch(() => false)) {
                 return cevap.status(401).json({ mesaj: "Kullanıcı adı veya şifre yanlış." });
             }
-            cevap.json({ mesaj: "Giriş başarılı.", kullaniciAdi: satir.kullanici_adi });
+            oturumlar.delete(istek.anahtar);
+            oturumAc(cevap, hesap);
+            cevap.json({ mesaj: "Giriş başarılı.", kullaniciAdi: hesap.kullanici_adi });
         });
+});
+
+app.post("/api/cikis", function (istek, cevap) {
+    oturumlar.delete(istek.anahtar);
+    cevap.clearCookie("oturum").json({ mesaj: "Çıkış yapıldı." });
+});
+
+app.get("/api/profil", function (istek, cevap) {
+    if (!istek.kullaniciId) return cevap.json(null);
+    db.get("SELECT kullanici_adi, eposta FROM kullanicilar WHERE id = ?", [istek.kullaniciId], function (hata, hesap) {
+        if (hata) return hataGoster(cevap);
+        cevap.json(hesap || null);
+    });
+});
+
+function sifreKontrol(istek, cevap, devam) {
+    db.get("SELECT id, sifre FROM kullanicilar WHERE id = ?", [istek.kullaniciId], async function (hata, hesap) {
+        if (hata) return hataGoster(cevap);
+        const sifre = String(istek.body.mevcutSifre || "");
+        if (!hesap || !await sifreDogru(sifre, hesap.sifre).catch(() => false)) {
+            return cevap.status(403).json({ mesaj: "Mevcut şifre yanlış." });
+        }
+        if (!oturumlar.has(istek.anahtar)) return cevap.status(401).json({mesaj:"Tekrar giriş yap."});
+        istek.hesap = hesap;
+        devam();
+    });
+}
+
+app.post("/api/sifre-degistir", girisGerekli, sifreKontrol, async function (istek, cevap) {
+    const yeni = istek.body.yeniSifre;
+    if (typeof yeni !== "string" || yeni.trim().length < 6 || yeni !== istek.body.tekrar) {
+        return cevap.status(400).json({ mesaj: "Yeni şifre en az 6 karakter olmalı ve tekrarıyla eşleşmeli." });
+    }
+    if (yeni === istek.body.mevcutSifre) {
+        return cevap.status(400).json({ mesaj: "Yeni şifre eskisinden farklı olmalı." });
+    }
+    const ozet = await sifreOzeti(yeni).catch(() => null);
+    if (!ozet) return hataGoster(cevap);
+    db.run("UPDATE kullanicilar SET sifre = ? WHERE id = ? AND sifre = ?",
+        [ozet, istek.kullaniciId, istek.hesap.sifre], function (hata) {
+            if (hata) return hataGoster(cevap);
+            if (!this.changes) return cevap.status(409).json({ mesaj: "Tekrar giriş yap." });
+            for (const [anahtar, oturum] of oturumlar) {
+                if (oturum.id === istek.kullaniciId) oturumlar.delete(anahtar);
+            }
+            oturumAc(cevap, istek.hesap);
+            cevap.json({ mesaj: "Şifren değiştirildi." });
+        });
+});
+
+app.post("/api/skorlari-sil", girisGerekli, sifreKontrol, function (istek, cevap) {
+    if (istek.body.onay !== true) return cevap.status(400).json({ mesaj: "Silme onayı gerekli." });
+    db.run("DELETE FROM skorlar WHERE kullanici_id = ?", [istek.kullaniciId], function (hata) {
+        if (hata) return hataGoster(cevap);
+        cevap.json({ mesaj: this.changes ? "Skor geçmişin silindi." : "Silinecek skorun yok." });
+    });
 });
 
 // ---------- OYUN SORULARI ----------
@@ -109,8 +215,7 @@ app.get("/api/sorular", function (istek, cevap) {
 });
 
 // ---------- SKOR KAYDET ----------
-app.post("/api/skor", function (istek, cevap) {
-    const kullaniciAdi = String(istek.body.kullaniciAdi || "").trim();
+app.post("/api/skor", girisGerekli, function (istek, cevap) {
     const dogru = Number(istek.body.dogru);
     const yanlis = Number(istek.body.yanlis);
 
@@ -120,26 +225,18 @@ app.post("/api/skor", function (istek, cevap) {
         return cevap.status(400).json({ mesaj: "Skor bilgisi geçersiz." });
     }
 
-    db.get("SELECT id FROM kullanicilar WHERE kullanici_adi = ?", [kullaniciAdi], function (hata, satir) {
-        if (hata) {
-            return cevap.status(500).json({ mesaj: "Veritabanı hatası." });
-        }
-        if (!satir) {
-            return cevap.status(401).json({ mesaj: "Skor kaydetmek için giriş yapmalısın." });
-        }
+    const puan = dogru * 10;
+    const tarih = new Date().toLocaleDateString("tr-TR");
 
-        const puan = dogru * 10;
-        const tarih = new Date().toLocaleDateString("tr-TR");
+    db.run("INSERT INTO skorlar (kullanici_id, dogru, yanlis, puan, tarih) VALUES (?, ?, ?, ?, ?)",
+        [istek.kullaniciId, dogru, yanlis, puan, tarih],
+        function (hata) {
+            if (hata) {
+                return cevap.status(500).json({ mesaj: "Skor kaydedilemedi." });
+            }
+            cevap.json({ mesaj: "Skor kaydedildi.", puan: puan });
+        });
 
-        db.run("INSERT INTO skorlar (kullanici_id, dogru, yanlis, puan, tarih) VALUES (?, ?, ?, ?, ?)",
-            [satir.id, dogru, yanlis, puan, tarih],
-            function (hata) {
-                if (hata) {
-                    return cevap.status(500).json({ mesaj: "Skor kaydedilemedi." });
-                }
-                cevap.json({ mesaj: "Skor kaydedildi.", puan: puan });
-            });
-    });
 });
 
 // ---------- SKOR TABLOSU (en iyi 10 oyuncu) ----------
@@ -162,16 +259,9 @@ app.get("/api/skorlar", function (istek, cevap) {
 });
 
 // ---------- BİR KULLANICININ KENDİ SKORLARI ----------
-app.get("/api/skorlarim", function (istek, cevap) {
-    const kullaniciAdi = String(istek.query.kullaniciAdi || "").trim();
-
-    db.all(`SELECT skorlar.puan, skorlar.dogru, skorlar.yanlis, skorlar.tarih
-            FROM skorlar
-            JOIN kullanicilar ON kullanicilar.id = skorlar.kullanici_id
-            WHERE kullanicilar.kullanici_adi = ?
-            ORDER BY skorlar.id DESC
-            LIMIT 10`,
-        [kullaniciAdi],
+app.get("/api/skorlarim", girisGerekli, function (istek, cevap) {
+    db.all("SELECT puan, dogru, yanlis, tarih FROM skorlar WHERE kullanici_id = ? ORDER BY id DESC LIMIT 10",
+        [istek.kullaniciId],
         function (hata, satirlar) {
             if (hata) {
                 return cevap.status(500).json({ mesaj: "Skorlar okunamadı." });

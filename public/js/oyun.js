@@ -1,5 +1,5 @@
 // Harf Bilmecesi oyununun kodu
-// (girisYapan değişkeni ortak.js dosyasından gelir)
+
 
 const TOPLAM_SURE = 300; // saniye (5 dakika)
 
@@ -21,10 +21,12 @@ const cevapKutusu = document.getElementById("cevap");
 const oyunMesaji = document.getElementById("oyunMesaji");
 
 // Giriş yapılmadıysa oyuncuyu uyar (oyun yine oynanabilir ama skor kaydedilmez)
-if (girisYapan === null) {
-    document.getElementById("girisUyarisi").innerHTML =
-        'Skorunun kaydedilmesi için <a href="giris.html">giriş yapmalısın</a>.';
-}
+oturum.then(function (hesap) {
+    if (!hesap) {
+        document.getElementById("girisUyarisi").innerHTML =
+            'Skorunun kaydedilmesi için <a href="giris.html">giriş yapmalısın</a>.';
+    }
+});
 
 // ---------- OYUNU BAŞLAT ----------
 function oyunuBaslat() {
@@ -144,7 +146,7 @@ function pasGec() {
 }
 
 // ---------- OYUNU BİTİR ----------
-function oyunuBitir() {
+async function oyunuBitir() {
     if (sayac === null) return;
     clearInterval(sayac); // süreyi durdur
     sayac = null;
@@ -162,8 +164,9 @@ function oyunuBitir() {
 
     const skorMesaji = document.getElementById("skorMesaji");
 
+    skorMesaji.textContent = "";
     // Giriş yapılmadıysa skor kaydedilmez
-    if (girisYapan === null) {
+    if (!await oturum) {
         skorMesaji.innerHTML = 'Skorun kaydedilmedi. Kaydetmek için <a href="giris.html">giriş yap</a>.';
         return;
     }
@@ -172,13 +175,13 @@ function oyunuBitir() {
     fetch("/api/skor", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ kullaniciAdi: girisYapan, dogru: dogruSayisi, yanlis: yanlisSayisi })
+        body: JSON.stringify({ dogru: dogruSayisi, yanlis: yanlisSayisi })
     })
         .then(function (yanit) {
             return yanit.json();
         })
         .then(function (veri) {
-            skorMesaji.innerHTML = veri.mesaj;
+            skorMesaji.textContent = veri.mesaj;
         })
         .catch(function () {
             skorMesaji.innerHTML = '<span class="yanlis">Skor kaydedilemedi: sunucuya ulaşılamadı.</span>';

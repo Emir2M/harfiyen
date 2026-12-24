@@ -1,5 +1,5 @@
 // Skor tablosu sayfası: skorları sunucudan alıp tablolara yazar
-// (girisYapan değişkeni ortak.js dosyasından gelir)
+
 
 const enIyilerTablosu = document.getElementById("enIyiler");
 const benimTablom = document.getElementById("benimSkorlarim");
@@ -33,33 +33,34 @@ fetch("/api/skorlar")
     });
 
 // ---------- BENİM SKORLARIM ----------
-if (girisYapan === null) {
-    // Giriş yapılmadıysa sunucuya hiç sorma
-    benimTablom.innerHTML = '<tr><td colspan="4" class="text-center">Skorlarını görmek için <a href="giris.html">giriş yap</a>.</td></tr>';
-} else {
-    // encodeURIComponent: kullanıcı adındaki özel karakterler adres içinde bozulmasın diye
-    fetch("/api/skorlarim?kullaniciAdi=" + encodeURIComponent(girisYapan))
-        .then(function (yanit) {
-            return yanit.json();
-        })
-        .then(function (skorlar) {
-            if (skorlar.length === 0) {
-                benimTablom.innerHTML = '<tr><td colspan="4" class="text-center">Henüz oyun oynamadın.</td></tr>';
-                return;
-            }
+oturum.then(function (hesap) {
+    if (!hesap) {
+        // Giriş yapılmadıysa sunucuya hiç sorma
+        benimTablom.innerHTML = '<tr><td colspan="4" class="text-center">Skorlarını görmek için <a href="giris.html">giriş yap</a>.</td></tr>';
+    } else {
+        fetch("/api/skorlarim")
+            .then(function (yanit) {
+                return yanit.json();
+            })
+            .then(function (skorlar) {
+                if (skorlar.length === 0) {
+                    benimTablom.innerHTML = '<tr><td colspan="4" class="text-center">Henüz oyun oynamadın.</td></tr>';
+                    return;
+                }
 
-            let satirlar = "";
-            for (let i = 0; i < skorlar.length; i++) {
-                satirlar += "<tr>" +
-                    "<td>" + skorlar[i].puan + "</td>" +
-                    "<td>" + skorlar[i].dogru + "</td>" +
-                    "<td>" + skorlar[i].yanlis + "</td>" +
-                    "<td>" + skorlar[i].tarih + "</td>" +
-                    "</tr>";
-            }
-            benimTablom.innerHTML = satirlar;
-        })
-        .catch(function () {
-            benimTablom.innerHTML = '<tr><td colspan="4" class="text-center yanlis">Skorlar yüklenemedi.</td></tr>';
-        });
-}
+                let satirlar = "";
+                for (let i = 0; i < skorlar.length; i++) {
+                    satirlar += "<tr>" +
+                        "<td>" + skorlar[i].puan + "</td>" +
+                        "<td>" + skorlar[i].dogru + "</td>" +
+                        "<td>" + skorlar[i].yanlis + "</td>" +
+                        "<td>" + skorlar[i].tarih + "</td>" +
+                        "</tr>";
+                }
+                benimTablom.innerHTML = satirlar;
+            })
+            .catch(function () {
+                benimTablom.innerHTML = '<tr><td colspan="4" class="text-center yanlis">Skorlar yüklenemedi.</td></tr>';
+            });
+    }
+});

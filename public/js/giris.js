@@ -32,8 +32,6 @@ girisButonu.addEventListener("click", function () {
         })
         .then(function (sonuc) {
             if (sonuc.basarili) {
-                // Giriş yapan kullanıcıyı tarayıcıda sakla (diğer sayfalar buradan okur)
-                localStorage.setItem("kullaniciAdi", sonuc.veri.kullaniciAdi);
                 mesajGoster("Giriş başarılı! Oyuna yönlendiriliyorsun...", "dogru");
                 setTimeout(function () {
                     window.location.href = "oyun.html";
